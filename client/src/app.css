@@ -1,0 +1,38 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #1d1d1f;
+  background: #f5f5f7;
+}
+body {
+  margin: 0;
+  display: grid;
+  place-items: start center;
+  min-height: 100vh;
+  padding: 3rem 1rem;
+  box-sizing: border-box;
+}
+main {
+  width: min(28rem, 100%);
+  display: grid;
+  gap: 1.25rem;
+}
+input,
+button {
+  font: inherit;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.5rem;
+  border: 1px solid #c7c7cc;
+}
+button {
+  cursor: pointer;
+  background: #1d1d1f;
+  color: white;
+  border: none;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.error {
+  color: #c0392b;
+}
