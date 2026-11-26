@@ -12,6 +12,8 @@
   },
   "scripts": {
     "dev": "concurrently -n server,client -c blue,magenta \"npm run dev -w @mg/server\" \"npm run dev -w @mg/client\"",
+    "build": "npm run build -w @mg/shared && npm run build -w @mg/server && npm run build -w @mg/client",
+    "start": "concurrently -n server,client -c blue,magenta \"npm run start -w @mg/server\" \"npm run preview -w @mg/client\"",
     "typecheck": "npm run typecheck --workspaces",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
