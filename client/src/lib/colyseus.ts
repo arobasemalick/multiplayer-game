@@ -2,6 +2,10 @@ import { Client } from "@colyseus/sdk";
 
 /**
  * Single Colyseus client instance for the whole app.
- * The URL comes from VITE_SERVER_URL (.env): only VITE_-prefixed variables are exposed to the browser, so never put a secret there.
+ *
+ * The game server is reached through the same address as the page, under
+ * "/colyseus" (Vite proxy in dev, Nginx in production). So the URL is computed
+ * at runtime instead of being baked into the build: the same build works on
+ * any domain, and an https page automatically gets a secure wss connection.
  */
-export const colyseus = new Client(import.meta.env.VITE_SERVER_URL ?? "ws://localhost:2567");
+export const colyseus = new Client(`${window.location.origin}/colyseus`);
