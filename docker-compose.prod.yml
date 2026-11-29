@@ -1,0 +1,53 @@
+# Production stack: browser → web (Nginx) → server (Colyseus) → postgres.
+name: quiz-prod
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: client/Dockerfile
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      server:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # No `ports`: only reachable from the other containers, as "server:2567"
+  server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    environment:
+      SERVER_PORT: 2567
+      DATABASE_URL: postgres://${POSTGRES_USER:-quiz}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-quiz}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:2567/').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      # While starting, check every second so web starts as soon as possible
+      start_period: 20s
+      start_interval: 1s
+    restart: unless-stopped
+
+  # No `ports` either: the database is never exposed outside the stack.
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-quiz}
+      # `:?` makes `docker compose up` fail if the password is missing, instead of silently starting with a default one.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-quiz}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # $$ = a literal $: the variable is read INSIDE the container, not by Compose.
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  pgdata:

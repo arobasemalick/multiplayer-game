@@ -28,3 +28,15 @@ Build from the repository root, since the server needs `shared/` and the lockfil
 docker build -f server/Dockerfile -t quiz-server .
 docker run --rm -p 2567:2567 quiz-server
 ```
+
+## Production stack (Docker Compose)
+
+Nginx serves the client and proxies `/colyseus` to the game server; the server
+and PostgreSQL are not exposed outside the stack.
+
+```bash
+npm run prod:up      # builds the images and starts web + server + postgres
+                     # → http://localhost:8080 (WEB_PORT in .env)
+npm run prod:logs    # follow the logs of every service
+npm run prod:down    # stop and remove the containers (data volume is kept)
+```
