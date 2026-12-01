@@ -1,0 +1,10 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    // Node runs these scripts by stripping types: forbid TypeScript syntax
+    // that would need real compilation (enums, parameter properties…).
+    "erasableSyntaxOnly": true
+  },
+  "include": ["."]
+}
