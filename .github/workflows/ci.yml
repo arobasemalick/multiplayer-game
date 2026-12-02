@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# For the same branch
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Actions are pinned to a full commit SHA (the tag is kept as a comment): a tag like "v7" can be moved to other code, a commit SHA cannot.
+
+jobs:
+  # Types and build: the fast feedback loop.
+  check:
+    name: Typecheck & build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Don't leave the GitHub token in .git/config for the next steps.
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          # Caches npm's download cache between runs (keyed on the lockfile).
+          cache: npm
+
+      # Fails if package-lock.json does not match the package.json files.
+      - run: npm ci --no-audit --no-fund
+
+      - run: npm run typecheck
+
+      - run: npm run build
+
+  # Production images + the whole stack, exercised end to end.
+  docker:
+    name: Docker stack smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Throwaway values for this test stack only, not a real secret.
+      POSTGRES_PASSWORD: ci-only-password
+      WEB_PORT: 8080
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Build images
+        run: docker compose -f docker-compose.prod.yml build
+
+      # --wait: returns once every service is running/healthy, fails otherwise.
+      - name: Start the production stack
+        run: docker compose -f docker-compose.prod.yml up -d --wait
+
+      # The smoke test only needs the Colyseus SDK from node_modules.
+      - run: npm ci --no-audit --no-fund
+
+      - name: Smoke test through Nginx
+        run: npm run smoke -- http://localhost:8080/colyseus
+
+      # Only when something failed: the containers' logs are the first
+      # thing you want to read to understand why.
+      - name: Show container logs
+        if: failure()
+        run: docker compose -f docker-compose.prod.yml logs
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose -f docker-compose.prod.yml down -v

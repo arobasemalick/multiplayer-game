@@ -31,8 +31,7 @@ docker run --rm -p 2567:2567 quiz-server
 
 ## Production stack (Docker Compose)
 
-Nginx serves the client and proxies `/colyseus` to the game server; the server
-and PostgreSQL are not exposed outside the stack.
+Nginx serves the client and proxies `/colyseus` to the game server; the server and PostgreSQL are not exposed outside the stack.
 
 ```bash
 npm run prod:up      # builds the images and starts web + server + postgres
@@ -40,3 +39,20 @@ npm run prod:up      # builds the images and starts web + server + postgres
 npm run prod:logs    # follow the logs of every service
 npm run prod:down    # stop and remove the containers (data volume is kept)
 ```
+
+## Smoke test
+
+Plays a short two-player session (create, join by code, invalid inputs, host handover) against a running stack:
+
+```bash
+npm run smoke                                     # production stack, http://localhost:8080
+npm run smoke -- http://localhost:5173/colyseus   # dev stack (npm run dev)
+```
+
+## Continuous integration
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on every push to `main` and on
+every pull request:
+
+- **Typecheck & build**: `npm ci`, `npm run typecheck`, `npm run build`
+- **Docker stack smoke test**: builds the production images, starts the stack and runs the smoke test through Nginx
