@@ -1,14 +1,3 @@
-/**
- * Smoke test: plays a short two-player session against a running stack and
- * fails loudly if anything is off. Used by the CI against the production
- * compose stack, and runnable locally:
- *
- *   npm run smoke                                       # http://localhost:8080/colyseus
- *   npm run smoke -- http://localhost:5173/colyseus     # against `npm run dev`
- *
- * Plain Node runs this file directly: it strips the type annotations
- * (no build step), so only erasable TypeScript syntax is allowed here.
- */
 import assert from "node:assert/strict";
 import { Client, type Room } from "@colyseus/sdk";
 import { GAME_ROOM_NAME, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, type IGameState } from "@mg/shared";
@@ -16,7 +5,7 @@ import { GAME_ROOM_NAME, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, type IGameState }
 const url = process.argv[2] ?? "http://localhost:8080/colyseus";
 const TIMEOUT_MS = 5_000;
 
-/** Polls `predicate` until it returns true, or throws after TIMEOUT_MS. */
+/** Verifies `predicate` every 50ms until it returns true, or throws after TIMEOUT_MS. */
 async function waitFor(what: string, predicate: () => boolean): Promise<void> {
   const deadline = Date.now() + TIMEOUT_MS;
   while (!predicate()) {
@@ -29,7 +18,7 @@ function nicknames(room: Room<any, IGameState>): string[] {
   return [...room.state.players.values()].map((p) => p.nickname);
 }
 
-/** Expects `action` to be rejected by the server with the given HTTP-like code. */
+/** Expects `action` to be rejected by the server with the right code */
 async function expectRejected(what: string, code: number, action: () => Promise<unknown>) {
   await assert.rejects(action, (error: { code?: number }) => {
     assert.equal(error.code, code, `${what}: expected error code ${code}, got ${error.code}`);
@@ -69,7 +58,7 @@ await step("reject an invalid nickname", async () => {
 
 await step("reject an unknown room code", async () => {
   // Codes never contain an I or an O, so this one cannot exist.
-  await expectRejected("unknown code", 522, () => new Client(url).joinById("OOOO", { nickname: "Eve" }));
+  await expectRejected("unknown code", 522, () => new Client(url).joinById("OIIO", { nickname: "Eve" }));
 });
 
 await step("hand the host role over when the host leaves", async () => {
