@@ -61,6 +61,20 @@ await step("reject an unknown room code", async () => {
   await expectRejected("unknown code", 522, () => new Client(url).joinById("OIIO", { nickname: "Eve" }));
 });
 
+await step("keep a dropped player's seat, then let them back in", async () => {
+  const token = bob.reconnectionToken;
+  // Simulate a closed tab: cut the connection without consent, and no automatic retry from the SDK.
+  bob.reconnection.enabled = false;
+  await bob.leave(false);
+  await waitFor("Bob shown as disconnected", () => alice.state.players.get(bob.sessionId)?.connected === false);
+
+  // Like after a page reload: a brand new client comes back with the saved token.
+  const bobAgain = await new Client(url).reconnect<IGameState>(token);
+  assert.equal(bobAgain.sessionId, bob.sessionId, "same seat after reconnecting");
+  await waitFor("Bob connected again", () => alice.state.players.get(bob.sessionId)?.connected === true);
+  bob = bobAgain;
+});
+
 await step("hand the host role over when the host leaves", async () => {
   await alice.leave();
   await waitFor("Alice gone from Bob's view", () => bob.state.players.size === 1);

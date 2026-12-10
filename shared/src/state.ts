@@ -2,6 +2,8 @@ export interface IPlayer {
   /** The player's Colyseus sessionId, unique within the room. */
   id: string;
   nickname: string;
+  /** False while the player is dropped and may still reconnect (see RECONNECTION_TIMEOUT_SECONDS). */
+  connected: boolean;
 }
 
 export interface IGameState {
