@@ -15,3 +15,6 @@ export const ROOM_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 
 export const NICKNAME_MIN_LENGTH = 1;
 export const NICKNAME_MAX_LENGTH = 16;
+
+/** How long a dropped player keeps their seat (nickname, host role…) while trying to come back. */
+export const RECONNECTION_TIMEOUT_SECONDS = 30;

@@ -10,6 +10,7 @@ export const Player = schema(
   {
     id: t.string(),
     nickname: t.string(),
+    connected: t.boolean(),
   },
   "Player",
 );

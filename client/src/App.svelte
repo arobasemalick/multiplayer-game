@@ -5,7 +5,9 @@
 </script>
 
 <main>
-  {#if roomStore.room}
+  {#if roomStore.restoring}
+    <p>Reconnexion au salon…</p>
+  {:else if roomStore.room}
     <Lobby />
   {:else}
     <Home />
